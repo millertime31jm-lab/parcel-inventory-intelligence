@@ -1,5 +1,5 @@
-import { ReactNode } from "react";
-import { Sidebar } from "./sidebar";
+import type { ReactNode } from "react";
+import { Sidebar } from "@/components/layout/sidebar";
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   return (

@@ -12,15 +12,15 @@ const navItems = [
 
 export function Sidebar() {
   return (
-    <aside className="flex min-h-screen w-72 flex-col border-r bg-slate-950 text-white">
+    <aside className="flex min-h-screen w-72 flex-col border-r border-slate-800 bg-slate-950 text-white">
       <div className="border-b border-slate-800 px-6 py-6">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400">
           Parcel
         </p>
-        <h1 className="mt-2 text-xl font-semibold">
+        <h1 className="mt-2 text-3xl font-semibold leading-tight text-white">
           Inventory Intelligence
         </h1>
-        <p className="mt-2 text-sm text-slate-400">
+        <p className="mt-3 text-sm leading-6 text-slate-300">
           Retailer-powered demand, depletion, and reorder intelligence
         </p>
       </div>
@@ -30,7 +30,7 @@ export function Sidebar() {
           <Link
             key={item.href}
             href={item.href}
-            className="block rounded-lg px-3 py-2 text-sm text-slate-200 transition hover:bg-slate-800 hover:text-white"
+            className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800 hover:text-white"
           >
             {item.label}
           </Link>
