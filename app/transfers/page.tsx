@@ -1,5 +1,6 @@
 import { DashboardHeader } from "@/components/layout/header";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { TransferFilterBar } from "@/components/layout/transfer-filter-bar";
 import { prisma } from "@/lib/db/prisma";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -13,6 +14,7 @@ type TransferCandidate = {
   retailerName: string;
   productFamily: string;
   manufacturer: string;
+  manufacturerId: string;
   fromLocation: string;
   toLocation: string;
   fromDos: number;
@@ -21,9 +23,24 @@ type TransferCandidate = {
   suggestedQty: number;
   rationale: string;
   transferStatus: string;
+  priority: "high" | "medium";
 };
 
-export default async function TransfersPage() {
+export default async function TransfersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    manufacturer?: string;
+    transferStatus?: string;
+    priority?: string;
+  }>;
+}) {
+  const params = await searchParams;
+
+  const selectedManufacturer = params.manufacturer ?? "all";
+  const selectedTransferStatus = params.transferStatus ?? "all";
+  const selectedPriority = params.priority ?? "all";
+
   const signals = await prisma.reorderSignal.findMany({
     include: {
       retailer: true,
@@ -89,6 +106,7 @@ export default async function TransfersPage() {
       retailerName: lowest.retailer.name,
       productFamily: lowest.productFamily.name,
       manufacturer: lowest.productFamily.manufacturer.name,
+      manufacturerId: lowest.productFamily.manufacturer.id,
       fromLocation: highest.location.name,
       toLocation: lowest.location.name,
       fromDos: highest.daysOfSupply,
@@ -100,20 +118,62 @@ export default async function TransfersPage() {
           ? "High DOS imbalance suggests internal rebalancing."
           : "Moderate DOS imbalance suggests transfer review.",
       transferStatus: lowest.transferStatus,
+      priority: spread >= 20 ? "high" : "medium",
     });
   }
 
   candidates.sort((a, b) => b.spread - a.spread);
 
-  const activeCandidates = candidates.filter(
-    (c) => c.transferStatus !== "approved" && c.transferStatus !== "rejected"
+  const manufacturerOptions = [
+    { label: "All manufacturers", value: "all" },
+    ...Array.from(
+      new Map(candidates.map((candidate) => [candidate.manufacturerId, candidate.manufacturer])).entries()
+    ).map(([value, label]) => ({ value, label })),
+  ];
+
+  const statusOptions = [
+    { label: "All statuses", value: "all" },
+    { label: "Open", value: "open" },
+    { label: "In Review", value: "in_review" },
+    { label: "Approved", value: "approved" },
+    { label: "Rejected", value: "rejected" },
+  ];
+
+  const priorityOptions = [
+    { label: "All", value: "all" },
+    { label: "High", value: "high" },
+    { label: "Medium", value: "medium" },
+  ];
+
+  const filteredCandidates = candidates.filter((candidate) => {
+    const matchesManufacturer =
+      selectedManufacturer === "all" ||
+      candidate.manufacturerId === selectedManufacturer;
+
+    const matchesTransferStatus =
+      selectedTransferStatus === "all" ||
+      candidate.transferStatus === selectedTransferStatus;
+
+    const matchesPriority =
+      selectedPriority === "all" || candidate.priority === selectedPriority;
+
+    return matchesManufacturer && matchesTransferStatus && matchesPriority;
+  });
+
+  const activeCandidates = filteredCandidates.filter(
+    (candidate) =>
+      candidate.transferStatus !== "approved" &&
+      candidate.transferStatus !== "rejected"
   );
 
-  const highPriority = activeCandidates.filter((c) => c.spread >= 20).length;
+  const highPriority = activeCandidates.filter(
+    (candidate) => candidate.priority === "high"
+  ).length;
+
   const avgSpread =
     activeCandidates.length > 0
       ? (
-          activeCandidates.reduce((sum, c) => sum + c.spread, 0) /
+          activeCandidates.reduce((sum, candidate) => sum + candidate.spread, 0) /
           activeCandidates.length
         ).toFixed(1)
       : "0.0";
@@ -126,6 +186,12 @@ export default async function TransfersPage() {
       />
 
       <div className="mx-auto w-full max-w-7xl px-6 py-8">
+        <TransferFilterBar
+          manufacturerOptions={manufacturerOptions}
+          statusOptions={statusOptions}
+          priorityOptions={priorityOptions}
+        />
+
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">Transfer Candidates</p>
@@ -133,7 +199,7 @@ export default async function TransfersPage() {
               {activeCandidates.length}
             </p>
             <p className="mt-1 text-sm text-slate-600">
-              Same-retailer opportunities detected
+              Visible opportunities after filters
             </p>
           </div>
 
@@ -153,7 +219,7 @@ export default async function TransfersPage() {
               {avgSpread}
             </p>
             <p className="mt-1 text-sm text-slate-600">
-              Average imbalance across candidate pairs
+              Average imbalance across visible pairs
             </p>
           </div>
         </div>
@@ -180,6 +246,7 @@ export default async function TransfersPage() {
                   <th className="px-4 py-3 font-semibold">Spread</th>
                   <th className="px-4 py-3 font-semibold">Suggested Qty</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">Priority</th>
                   <th className="px-4 py-3 font-semibold">Rationale</th>
                   <th className="px-4 py-3 font-semibold">Actions</th>
                 </tr>
@@ -205,7 +272,9 @@ export default async function TransfersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-4 text-slate-700">
-                      <div>{candidate.fromDos.toFixed(1)} → {candidate.toDos.toFixed(1)}</div>
+                      <div>
+                        {candidate.fromDos.toFixed(1)} → {candidate.toDos.toFixed(1)}
+                      </div>
                     </td>
                     <td className="px-4 py-4">
                       {candidate.spread >= 20 ? (
@@ -228,6 +297,13 @@ export default async function TransfersPage() {
                         <StatusBadge variant="open">Open</StatusBadge>
                       )}
                     </td>
+                    <td className="px-4 py-4">
+                      {candidate.priority === "high" ? (
+                        <StatusBadge variant="warning">High</StatusBadge>
+                      ) : (
+                        <StatusBadge variant="neutral">Medium</StatusBadge>
+                      )}
+                    </td>
                     <td className="px-4 py-4 text-slate-700">
                       <div className="max-w-[220px] leading-6">
                         {candidate.rationale}
@@ -246,10 +322,10 @@ export default async function TransfersPage() {
                 {activeCandidates.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={10}
+                      colSpan={11}
                       className="px-5 py-10 text-center text-sm text-slate-500"
                     >
-                      No transfer candidates detected under current heuristic rules.
+                      No transfer candidates match the selected filters.
                     </td>
                   </tr>
                 ) : null}
