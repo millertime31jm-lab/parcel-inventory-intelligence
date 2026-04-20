@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Retailer {
+  id          String              @id @default(cuid())
+  name        String
+  status      String              @default("active")
+  regions     String?
+  locations   Location[]
+  permissions SharingPermission[]
+  signals     ReorderSignal[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model Location {
+  id          String          @id @default(cuid())
+  retailerId  String
+  name        String
+  region      String?
+  address     String?
+  active      Boolean         @default(true)
+  retailer    Retailer        @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+  signals     ReorderSignal[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model Manufacturer {
+  id          String              @id @default(cuid())
+  name        String
+  families    ProductFamily[]
+  permissions SharingPermission[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model ProductFamily {
+  id             String              @id @default(cuid())
+  name           String
+  category       String
+  manufacturerId String
+  manufacturer   Manufacturer        @relation(fields: [manufacturerId], references: [id], onDelete: Cascade)
+  signals        ReorderSignal[]
+  permissions    SharingPermission[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+}
+
+model ReorderSignal {
+  id              String         @id @default(cuid())
+  retailerId      String
+  locationId      String?
+  productFamilyId String
+  availableQty    Float
+  dailyForecast   Float
+  daysOfSupply    Float
+  trend           String
+  severity        String
+  suggestedAction String
+  confidence      String
+  freshnessStatus String
+  retailer        Retailer       @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+  location        Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  productFamily   ProductFamily  @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model SharingPermission {
+  id              String         @id @default(cuid())
+  retailerId      String
+  manufacturerId  String
+  productFamilyId String
+  status          String         @default("off")
+  startDate       DateTime?
+  endDate         DateTime?
+  retailer        Retailer       @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+  manufacturer    Manufacturer   @relation(fields: [manufacturerId], references: [id], onDelete: Cascade)
+  productFamily   ProductFamily  @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
