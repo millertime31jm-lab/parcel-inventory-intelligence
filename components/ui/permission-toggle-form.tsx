@@ -1,4 +1,6 @@
 import { toggleSharingPermission } from "@/app/admin/actions";
+import { PrimaryButton } from "@/components/ui/primary-button";
+import { SecondaryButton } from "@/components/ui/secondary-button";
 
 export function PermissionToggleForm({
   permissionId,
@@ -12,16 +14,15 @@ export function PermissionToggleForm({
   return (
     <form action={toggleSharingPermission}>
       <input type="hidden" name="permissionId" value={permissionId} />
-      <button
-        type="submit"
-        className={
-          isEnabled
-            ? "inline-flex min-w-[100px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
-            : "inline-flex min-w-[100px] items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-800"
-        }
-      >
-        {isEnabled ? "Disable" : "Enable"}
-      </button>
+      {isEnabled ? (
+        <SecondaryButton type="submit" className="min-w-[100px]">
+          Disable
+        </SecondaryButton>
+      ) : (
+        <PrimaryButton type="submit" className="min-w-[100px]">
+          Enable
+        </PrimaryButton>
+      )}
     </form>
   );
 }

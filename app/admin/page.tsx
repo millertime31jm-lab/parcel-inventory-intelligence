@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db/prisma";
 import { DashboardHeader } from "@/components/layout/header";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { PermissionToggleForm } from "@/components/ui/permission-toggle-form";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 export default async function AdminPage() {
   const permissions = await prisma.sharingPermission.findMany({
@@ -99,13 +100,9 @@ export default async function AdminPage() {
                     </td>
                     <td className="px-5 py-4">
                       {permission.status === "on" ? (
-                        <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-                          Enabled
-                        </span>
+                        <StatusBadge variant="enabled">Enabled</StatusBadge>
                       ) : (
-                        <span className="inline-flex rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
-                          Disabled
-                        </span>
+                        <StatusBadge variant="disabled">Disabled</StatusBadge>
                       )}
                     </td>
                     <td className="px-5 py-4 text-slate-700">

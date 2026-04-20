@@ -6,6 +6,7 @@ import {
   ApproveSignalForm,
   ReviewSignalForm,
 } from "@/components/ui/action-status-forms";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 export default async function ActionsPage({
   searchParams,
@@ -184,17 +185,11 @@ export default async function ActionsPage({
                     </td>
                     <td className="px-5 py-4">
                       {signal.actionStatus === "approved" ? (
-                        <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-                          Approved
-                        </span>
+                        <StatusBadge variant="approved">Approved</StatusBadge>
                       ) : signal.actionStatus === "in_review" ? (
-                        <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                          In Review
-                        </span>
+                        <StatusBadge variant="review">In Review</StatusBadge>
                       ) : (
-                        <span className="inline-flex rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
-                          Open
-                        </span>
+                        <StatusBadge variant="open">Open</StatusBadge>
                       )}
                     </td>
                     <td className="px-5 py-4">
