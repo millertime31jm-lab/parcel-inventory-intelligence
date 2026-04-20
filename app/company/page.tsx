@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db/prisma";
+import { DashboardHeader } from "@/components/layout/header";
+import { DashboardShell } from "@/components/layout/dashboard-shell";
 
 export default async function CompanyOverviewPage() {
   const signals = await prisma.reorderSignal.findMany({
@@ -28,23 +30,13 @@ export default async function CompanyOverviewPage() {
   const freshnessCoverage = "96%";
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="border-b bg-white">
-        <div className="mx-auto max-w-7xl px-6 py-5">
-          <p className="text-sm text-slate-500">
-            Parcel Inventory Intelligence
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Company Overview
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Company-wide reorder and transfer decision surface ranked by days of
-            supply.
-          </p>
-        </div>
-      </div>
+    <DashboardShell>
+      <DashboardHeader
+        title="Company Overview"
+        subtitle="Company-wide reorder and transfer decision surface ranked by days of supply."
+      />
 
-      <div className="mx-auto max-w-7xl px-6 py-8">
+      <div className="mx-auto w-full max-w-7xl px-6 py-8">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl border bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">At-Risk Families</p>
@@ -95,10 +87,7 @@ export default async function CompanyOverviewPage() {
               </thead>
               <tbody>
                 {signals.map((signal) => (
-                  <tr
-                    key={signal.id}
-                    className="border-t"
-                  >
+                  <tr key={signal.id} className="border-t">
                     <td className="px-5 py-4 font-medium">
                       {signal.productFamily.name}
                     </td>
@@ -130,6 +119,6 @@ export default async function CompanyOverviewPage() {
           </div>
         </div>
       </div>
-    </main>
+    </DashboardShell>
   );
 }
