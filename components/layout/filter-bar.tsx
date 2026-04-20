@@ -1,4 +1,6 @@
-import Link from "next/link";
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
 
 type FilterOption = {
   label: string;
@@ -6,103 +8,82 @@ type FilterOption = {
 };
 
 export function FilterBar({
-  basePath,
   locationOptions,
   manufacturerOptions,
   statusOptions,
-  selectedLocation,
-  selectedManufacturer,
-  selectedStatus,
 }: {
-  basePath: string;
   locationOptions: FilterOption[];
   manufacturerOptions: FilterOption[];
   statusOptions: FilterOption[];
-  selectedLocation: string;
-  selectedManufacturer: string;
-  selectedStatus: string;
 }) {
-  const buildHref = (
-    nextLocation: string,
-    nextManufacturer: string,
-    nextStatus: string
-  ) => {
-    const params = new URLSearchParams();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-    if (nextLocation && nextLocation !== "all") {
-      params.set("location", nextLocation);
-    }
+  const selectedLocation = searchParams.get("location") ?? "all";
+  const selectedManufacturer = searchParams.get("manufacturer") ?? "all";
+  const selectedStatus = searchParams.get("status") ?? "all";
 
-    if (nextManufacturer && nextManufacturer !== "all") {
-      params.set("manufacturer", nextManufacturer);
-    }
+  const updateParam = (key: string, value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
 
-    if (nextStatus && nextStatus !== "all") {
-      params.set("status", nextStatus);
+    if (!value || value === "all") {
+      params.delete(key);
+    } else {
+      params.set(key, value);
     }
 
     const query = params.toString();
-    return query ? `${basePath}?${query}` : basePath;
+    router.push(query ? `?${query}` : window.location.pathname);
+  };
+
+  const resetFilters = () => {
+    router.push(window.location.pathname);
   };
 
   return (
     <div className="mb-6 rounded-2xl border border-slate-300 bg-white p-4 shadow-sm">
-      <div className="grid gap-4 md:grid-cols-3">
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Location
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {locationOptions.map((option) => {
-              const active = selectedLocation === option.value;
-
-              return (
-                <Link
-                  key={option.value}
-                  href={buildHref(
-                    option.value,
-                    selectedManufacturer,
-                    selectedStatus
-                  )}
-                  className={
-                    active
-                      ? "rounded-full bg-blue-700 px-3 py-2 text-xs font-semibold text-white"
-                      : "rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
-                  }
-                >
+      <div className="grid gap-4 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label
+              htmlFor="location-filter"
+              className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+            >
+              Location
+            </label>
+            <select
+              id="location-filter"
+              value={selectedLocation}
+              onChange={(e) => updateParam("location", e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-600"
+            >
+              {locationOptions.map((option) => (
+                <option key={option.value} value={option.value}>
                   {option.label}
-                </Link>
-              );
-            })}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
 
-        <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Manufacturer
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {manufacturerOptions.map((option) => {
-              const active = selectedManufacturer === option.value;
-
-              return (
-                <Link
-                  key={option.value}
-                  href={buildHref(
-                    selectedLocation,
-                    option.value,
-                    selectedStatus
-                  )}
-                  className={
-                    active
-                      ? "rounded-full bg-blue-700 px-3 py-2 text-xs font-semibold text-white"
-                      : "rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
-                  }
-                >
+          <div>
+            <label
+              htmlFor="manufacturer-filter"
+              className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+            >
+              Manufacturer
+            </label>
+            <select
+              id="manufacturer-filter"
+              value={selectedManufacturer}
+              onChange={(e) => updateParam("manufacturer", e.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-600"
+            >
+              {manufacturerOptions.map((option) => (
+                <option key={option.value} value={option.value}>
                   {option.label}
-                </Link>
-              );
-            })}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -115,13 +96,10 @@ export function FilterBar({
               const active = selectedStatus === option.value;
 
               return (
-                <Link
+                <button
                   key={option.value}
-                  href={buildHref(
-                    selectedLocation,
-                    selectedManufacturer,
-                    option.value
-                  )}
+                  type="button"
+                  onClick={() => updateParam("status", option.value)}
                   className={
                     active
                       ? "rounded-full bg-blue-700 px-3 py-2 text-xs font-semibold text-white"
@@ -129,10 +107,20 @@ export function FilterBar({
                   }
                 >
                   {option.label}
-                </Link>
+                </button>
               );
             })}
           </div>
+        </div>
+
+        <div className="lg:justify-self-end">
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex min-w-[110px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+          >
+            Reset filters
+          </button>
         </div>
       </div>
     </div>

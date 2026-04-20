@@ -43,7 +43,7 @@ export default async function ActionsPage({
   });
 
   const locationOptions = [
-    { label: "All", value: "all" },
+    { label: "All locations", value: "all" },
     ...Array.from(
       new Map(
         allSignals
@@ -54,7 +54,7 @@ export default async function ActionsPage({
   ];
 
   const manufacturerOptions = [
-    { label: "All", value: "all" },
+    { label: "All manufacturers", value: "all" },
     ...Array.from(
       new Map(
         allSignals.map((signal) => [
@@ -95,13 +95,9 @@ export default async function ActionsPage({
 
       <div className="mx-auto w-full max-w-7xl px-6 py-8">
         <FilterBar
-          basePath="/actions"
           locationOptions={locationOptions}
           manufacturerOptions={manufacturerOptions}
           statusOptions={statusOptions}
-          selectedLocation={selectedLocation}
-          selectedManufacturer={selectedManufacturer}
-          selectedStatus={selectedStatus}
         />
 
         <div className="grid gap-4 md:grid-cols-3">
