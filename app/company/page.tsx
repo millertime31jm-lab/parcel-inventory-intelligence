@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db/prisma";
 import { DashboardHeader } from "@/components/layout/header";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { FilterBar } from "@/components/layout/filter-bar";
+import { PrimaryButton } from "@/components/ui/primary-button";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 export default async function CompanyOverviewPage({
   searchParams,
@@ -93,6 +95,18 @@ export default async function CompanyOverviewPage({
     (signal) => signal.actionStatus === "approved"
   ).length;
 
+  const openTransfers = signals.filter(
+    (signal) => signal.transferStatus === "open"
+  ).length;
+
+  const inReviewTransfers = signals.filter(
+    (signal) => signal.transferStatus === "in_review"
+  ).length;
+
+  const approvedTransfers = signals.filter(
+    (signal) => signal.transferStatus === "approved"
+  ).length;
+
   return (
     <DashboardShell>
       <DashboardHeader
@@ -107,7 +121,7 @@ export default async function CompanyOverviewPage({
           statusOptions={statusOptions}
         />
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-7">
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">At-Risk Families</p>
             <p className="mt-2 text-3xl font-semibold text-slate-900">
@@ -125,7 +139,7 @@ export default async function CompanyOverviewPage({
           </div>
 
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">In Review</p>
+            <p className="text-sm text-slate-500">Actions In Review</p>
             <p className="mt-2 text-3xl font-semibold text-slate-900">
               {inReviewActions}
             </p>
@@ -133,11 +147,35 @@ export default async function CompanyOverviewPage({
           </div>
 
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Approved</p>
+            <p className="text-sm text-slate-500">Approved Actions</p>
             <p className="mt-2 text-3xl font-semibold text-slate-900">
               {approvedActions}
             </p>
-            <p className="mt-1 text-sm text-slate-600">Completed actions</p>
+            <p className="mt-1 text-sm text-slate-600">Completed reorder actions</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
+            <p className="text-sm text-slate-500">Open Transfers</p>
+            <p className="mt-2 text-3xl font-semibold text-slate-900">
+              {openTransfers}
+            </p>
+            <p className="mt-1 text-sm text-slate-600">Awaiting transfer review</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
+            <p className="text-sm text-slate-500">Transfers In Review</p>
+            <p className="mt-2 text-3xl font-semibold text-slate-900">
+              {inReviewTransfers}
+            </p>
+            <p className="mt-1 text-sm text-slate-600">Transfer decisions in process</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
+            <p className="text-sm text-slate-500">Approved Transfers</p>
+            <p className="mt-2 text-3xl font-semibold text-slate-900">
+              {approvedTransfers}
+            </p>
+            <p className="mt-1 text-sm text-slate-600">Completed transfer approvals</p>
           </div>
         </div>
 
@@ -163,6 +201,7 @@ export default async function CompanyOverviewPage({
                   <th className="px-5 py-3 font-semibold">Trend</th>
                   <th className="px-5 py-3 font-semibold">Location</th>
                   <th className="px-5 py-3 font-semibold">Action Status</th>
+                  <th className="px-5 py-3 font-semibold">Transfer Status</th>
                   <th className="px-5 py-3 font-semibold">Suggested Action</th>
                 </tr>
               </thead>
@@ -190,23 +229,28 @@ export default async function CompanyOverviewPage({
                     </td>
                     <td className="px-5 py-4">
                       {signal.actionStatus === "approved" ? (
-                        <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-                          Approved
-                        </span>
+                        <StatusBadge variant="approved">Approved</StatusBadge>
                       ) : signal.actionStatus === "in_review" ? (
-                        <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                          In Review
-                        </span>
+                        <StatusBadge variant="review">In Review</StatusBadge>
                       ) : (
-                        <span className="inline-flex rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
-                          Open
-                        </span>
+                        <StatusBadge variant="open">Open</StatusBadge>
                       )}
                     </td>
                     <td className="px-5 py-4">
-                      <button className="inline-flex min-w-[120px] items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-800">
+                      {signal.transferStatus === "approved" ? (
+                        <StatusBadge variant="approved">Approved</StatusBadge>
+                      ) : signal.transferStatus === "in_review" ? (
+                        <StatusBadge variant="review">In Review</StatusBadge>
+                      ) : signal.transferStatus === "rejected" ? (
+                        <StatusBadge variant="disabled">Rejected</StatusBadge>
+                      ) : (
+                        <StatusBadge variant="open">Open</StatusBadge>
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
+                      <PrimaryButton type="button">
                         {signal.suggestedAction}
-                      </button>
+                      </PrimaryButton>
                     </td>
                   </tr>
                 ))}
@@ -214,7 +258,7 @@ export default async function CompanyOverviewPage({
                 {signals.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={9}
+                      colSpan={10}
                       className="px-5 py-10 text-center text-sm text-slate-500"
                     >
                       No records match the selected filters.

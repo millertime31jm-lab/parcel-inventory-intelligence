@@ -111,6 +111,7 @@ async function main() {
         confidence: "High",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "open",
       },
       {
         retailerId: retailer.id,
@@ -125,6 +126,7 @@ async function main() {
         confidence: "High",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "in_review",
       },
       {
         retailerId: retailer.id,
@@ -139,6 +141,7 @@ async function main() {
         confidence: "High",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "approved",
       },
 
       {
@@ -154,6 +157,7 @@ async function main() {
         confidence: "High",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "open",
       },
       {
         retailerId: retailer.id,
@@ -168,6 +172,7 @@ async function main() {
         confidence: "Medium",
         freshnessStatus: "Fresh",
         actionStatus: "in_review",
+        transferStatus: "open",
       },
       {
         retailerId: retailer.id,
@@ -182,6 +187,7 @@ async function main() {
         confidence: "Medium",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "open",
       },
 
       {
@@ -197,6 +203,7 @@ async function main() {
         confidence: "High",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "approved",
       },
       {
         retailerId: retailer.id,
@@ -211,6 +218,7 @@ async function main() {
         confidence: "Medium",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "in_review",
       },
       {
         retailerId: retailer.id,
@@ -225,6 +233,7 @@ async function main() {
         confidence: "High",
         freshnessStatus: "Fresh",
         actionStatus: "approved",
+        transferStatus: "approved",
       },
 
       {
@@ -240,6 +249,7 @@ async function main() {
         confidence: "Medium",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "open",
       },
       {
         retailerId: retailer.id,
@@ -254,6 +264,7 @@ async function main() {
         confidence: "High",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "open",
       },
       {
         retailerId: retailer.id,
@@ -268,6 +279,7 @@ async function main() {
         confidence: "High",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "approved",
       },
 
       {
@@ -283,6 +295,7 @@ async function main() {
         confidence: "Medium",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "open",
       },
       {
         retailerId: retailer.id,
@@ -297,6 +310,7 @@ async function main() {
         confidence: "High",
         freshnessStatus: "Fresh",
         actionStatus: "in_review",
+        transferStatus: "open",
       },
       {
         retailerId: retailer.id,
@@ -311,6 +325,7 @@ async function main() {
         confidence: "Medium",
         freshnessStatus: "Fresh",
         actionStatus: "open",
+        transferStatus: "approved",
       },
     ],
   });
@@ -345,7 +360,7 @@ async function main() {
         retailerId: retailer.id,
         manufacturerId: basf.id,
         productFamilyId: fungicide.id,
-        status: "off",
+        status: "on",
       },
     ],
   });

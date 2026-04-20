@@ -1,8 +1,15 @@
 import { DashboardHeader } from "@/components/layout/header";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { prisma } from "@/lib/db/prisma";
+import { StatusBadge } from "@/components/ui/status-badge";
+import {
+  ApproveTransferForm,
+  RejectTransferForm,
+  ReviewTransferForm,
+} from "@/components/ui/transfer-status-forms";
 
 type TransferCandidate = {
+  signalId: string;
   retailerName: string;
   productFamily: string;
   manufacturer: string;
@@ -13,6 +20,7 @@ type TransferCandidate = {
   spread: number;
   suggestedQty: number;
   rationale: string;
+  transferStatus: string;
 };
 
 export default async function TransfersPage() {
@@ -61,12 +69,23 @@ export default async function TransfersPage() {
     const estimatedExcessDays = Math.max(highest.daysOfSupply - 35, 0);
     const suggestedQty =
       estimatedExcessDays > 0
-        ? Math.round(Math.min(estimatedExcessDays * highest.dailyForecast, highest.availableQty * 0.25))
-        : Math.round(Math.min(spread * lowest.dailyForecast * 0.2, highest.availableQty * 0.15));
+        ? Math.round(
+            Math.min(
+              estimatedExcessDays * highest.dailyForecast,
+              highest.availableQty * 0.25
+            )
+          )
+        : Math.round(
+            Math.min(
+              spread * lowest.dailyForecast * 0.2,
+              highest.availableQty * 0.15
+            )
+          );
 
     if (suggestedQty <= 0) continue;
 
     candidates.push({
+      signalId: lowest.id,
       retailerName: lowest.retailer.name,
       productFamily: lowest.productFamily.name,
       manufacturer: lowest.productFamily.manufacturer.name,
@@ -78,17 +97,25 @@ export default async function TransfersPage() {
       suggestedQty,
       rationale:
         spread >= 20
-          ? "High DOS imbalance across locations suggests internal rebalancing opportunity."
-          : "Moderate DOS imbalance suggests transfer review before reorder.",
+          ? "High DOS imbalance suggests internal rebalancing."
+          : "Moderate DOS imbalance suggests transfer review.",
+      transferStatus: lowest.transferStatus,
     });
   }
 
   candidates.sort((a, b) => b.spread - a.spread);
 
-  const highPriority = candidates.filter((c) => c.spread >= 20).length;
+  const activeCandidates = candidates.filter(
+    (c) => c.transferStatus !== "approved" && c.transferStatus !== "rejected"
+  );
+
+  const highPriority = activeCandidates.filter((c) => c.spread >= 20).length;
   const avgSpread =
-    candidates.length > 0
-      ? (candidates.reduce((sum, c) => sum + c.spread, 0) / candidates.length).toFixed(1)
+    activeCandidates.length > 0
+      ? (
+          activeCandidates.reduce((sum, c) => sum + c.spread, 0) /
+          activeCandidates.length
+        ).toFixed(1)
       : "0.0";
 
   return (
@@ -103,7 +130,7 @@ export default async function TransfersPage() {
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">Transfer Candidates</p>
             <p className="mt-2 text-3xl font-semibold text-slate-900">
-              {candidates.length}
+              {activeCandidates.length}
             </p>
             <p className="mt-1 text-sm text-slate-600">
               Same-retailer opportunities detected
@@ -145,72 +172,81 @@ export default async function TransfersPage() {
             <table className="min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-slate-700">
                 <tr>
-                  <th className="px-5 py-3 font-semibold">Retailer</th>
-                  <th className="px-5 py-3 font-semibold">Family</th>
-                  <th className="px-5 py-3 font-semibold">Manufacturer</th>
-                  <th className="px-5 py-3 font-semibold">From</th>
-                  <th className="px-5 py-3 font-semibold">To</th>
-                  <th className="px-5 py-3 font-semibold">From DOS</th>
-                  <th className="px-5 py-3 font-semibold">To DOS</th>
-                  <th className="px-5 py-3 font-semibold">Spread</th>
-                  <th className="px-5 py-3 font-semibold">Suggested Qty</th>
-                  <th className="px-5 py-3 font-semibold">Rationale</th>
-                  <th className="px-5 py-3 font-semibold">Action</th>
+                  <th className="px-4 py-3 font-semibold">Retailer</th>
+                  <th className="px-4 py-3 font-semibold">Family</th>
+                  <th className="px-4 py-3 font-semibold">Manufacturer</th>
+                  <th className="px-4 py-3 font-semibold">Route</th>
+                  <th className="px-4 py-3 font-semibold">DOS Shift</th>
+                  <th className="px-4 py-3 font-semibold">Spread</th>
+                  <th className="px-4 py-3 font-semibold">Suggested Qty</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">Rationale</th>
+                  <th className="px-4 py-3 font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {candidates.map((candidate, index) => (
-                  <tr key={`${candidate.productFamily}-${candidate.fromLocation}-${candidate.toLocation}-${index}`} className="border-t border-slate-200">
-                    <td className="px-5 py-4 text-slate-700">
+                {activeCandidates.map((candidate, index) => (
+                  <tr
+                    key={`${candidate.productFamily}-${candidate.fromLocation}-${candidate.toLocation}-${index}`}
+                    className="border-t border-slate-200 align-top"
+                  >
+                    <td className="px-4 py-4 text-slate-700">
                       {candidate.retailerName}
                     </td>
-                    <td className="px-5 py-4 font-medium text-slate-900">
+                    <td className="px-4 py-4 font-medium text-slate-900">
                       {candidate.productFamily}
                     </td>
-                    <td className="px-5 py-4 text-slate-700">
+                    <td className="px-4 py-4 text-slate-700">
                       {candidate.manufacturer}
                     </td>
-                    <td className="px-5 py-4 text-slate-700">
-                      {candidate.fromLocation}
+                    <td className="px-4 py-4 text-slate-700">
+                      <div className="font-medium text-slate-900">
+                        {candidate.fromLocation} → {candidate.toLocation}
+                      </div>
                     </td>
-                    <td className="px-5 py-4 text-slate-700">
-                      {candidate.toLocation}
+                    <td className="px-4 py-4 text-slate-700">
+                      <div>{candidate.fromDos.toFixed(1)} → {candidate.toDos.toFixed(1)}</div>
                     </td>
-                    <td className="px-5 py-4 font-medium text-slate-900">
-                      {candidate.fromDos.toFixed(1)}
-                    </td>
-                    <td className="px-5 py-4 font-medium text-slate-900">
-                      {candidate.toDos.toFixed(1)}
-                    </td>
-                    <td className="px-5 py-4">
+                    <td className="px-4 py-4">
                       {candidate.spread >= 20 ? (
-                        <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                        <StatusBadge variant="warning">
                           {candidate.spread.toFixed(1)} days
-                        </span>
+                        </StatusBadge>
                       ) : (
-                        <span className="inline-flex rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
+                        <StatusBadge variant="neutral">
                           {candidate.spread.toFixed(1)} days
-                        </span>
+                        </StatusBadge>
                       )}
                     </td>
-                    <td className="px-5 py-4 text-slate-700">
+                    <td className="px-4 py-4 text-slate-700">
                       {candidate.suggestedQty.toLocaleString()} gal eq
                     </td>
-                    <td className="px-5 py-4 text-slate-700">
-                      {candidate.rationale}
+                    <td className="px-4 py-4">
+                      {candidate.transferStatus === "in_review" ? (
+                        <StatusBadge variant="review">In Review</StatusBadge>
+                      ) : (
+                        <StatusBadge variant="open">Open</StatusBadge>
+                      )}
                     </td>
-                    <td className="px-5 py-4">
-                      <button className="inline-flex min-w-[120px] items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-800">
-                        Review transfer
-                      </button>
+                    <td className="px-4 py-4 text-slate-700">
+                      <div className="max-w-[220px] leading-6">
+                        {candidate.rationale}
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="flex min-w-[120px] flex-col gap-2">
+                        <ApproveTransferForm signalId={candidate.signalId} />
+                        <ReviewTransferForm signalId={candidate.signalId} />
+                        <RejectTransferForm signalId={candidate.signalId} />
+                      </div>
                     </td>
                   </tr>
                 ))}
 
-                {candidates.length === 0 ? (
+                {activeCandidates.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={11}
+                      colSpan={10}
                       className="px-5 py-10 text-center text-sm text-slate-500"
                     >
                       No transfer candidates detected under current heuristic rules.
