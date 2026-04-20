@@ -54,25 +54,46 @@ model ProductFamily {
 }
 
 model ReorderSignal {
-  id              String         @id @default(cuid())
-  retailerId      String
-  locationId      String?
-  productFamilyId String
-  availableQty    Float
-  dailyForecast   Float
-  daysOfSupply    Float
-  trend           String
-  severity        String
-  suggestedAction String
-  confidence      String
-  freshnessStatus String
-  actionStatus    String         @default("open")
-  transferStatus  String         @default("open")
-  retailer        Retailer       @relation(fields: [retailerId], references: [id], onDelete: Cascade)
-  location        Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  productFamily   ProductFamily  @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id                   String         @id @default(cuid())
+  retailerId           String
+  locationId           String?
+  productFamilyId      String
+
+  productName          String?
+  productDesc          String?
+  packageSize          String?
+  productId            String?
+  itemNumber           String?
+
+  onHandQty            Float?
+  onHandUnit           String         @default("units")
+  availableQty         Float
+  availableUnit        String         @default("gal eq")
+
+  acquisitionCost      Float?
+  onHandValue          Float?
+
+  dailyForecast        Float
+  daysOfSupply         Float
+  targetDos            Float          @default(30)
+  recommendedOrderQty  Float?
+  recommendedOrderUnit String?
+
+  trend                String
+  severity             String
+  suggestedAction      String
+  confidence           String
+  freshnessStatus      String
+
+  actionStatus         String         @default("open")
+  transferStatus       String         @default("open")
+
+  retailer             Retailer       @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+  location             Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  productFamily        ProductFamily  @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)
+
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
 }
 
 model SharingPermission {
