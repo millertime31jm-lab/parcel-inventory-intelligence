@@ -66,6 +66,7 @@ model ReorderSignal {
   suggestedAction String
   confidence      String
   freshnessStatus String
+  actionStatus    String         @default("open")
   retailer        Retailer       @relation(fields: [retailerId], references: [id], onDelete: Cascade)
   location        Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
   productFamily   ProductFamily  @relation(fields: [productFamilyId], references: [id], onDelete: Cascade)

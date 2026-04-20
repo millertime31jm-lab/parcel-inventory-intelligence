@@ -81,6 +81,7 @@ async function main() {
         suggestedAction: "Review reorder",
         confidence: "High",
         freshnessStatus: "Fresh",
+        actionStatus: "open",
       },
       {
         retailerId: retailer.id,
@@ -94,6 +95,7 @@ async function main() {
         suggestedAction: "Review reorder",
         confidence: "Medium",
         freshnessStatus: "Fresh",
+        actionStatus: "in_review",
       },
       {
         retailerId: retailer.id,
@@ -107,6 +109,7 @@ async function main() {
         suggestedAction: "Monitor",
         confidence: "High",
         freshnessStatus: "Fresh",
+        actionStatus: "open",
       },
     ],
   });
