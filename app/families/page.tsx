@@ -79,12 +79,12 @@ export default async function FamiliesPage() {
                       {signal.severity}
                     </td>
                     <td className="px-5 py-4">
-                      <Link
-                        href={`/families/${signal.productFamily.id}`}
-                        className="inline-flex min-w-[120px] items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-800"
-                      >
-                        View detail
-                      </Link>
+                     <Link
+  href={`/families/${signal.productFamily.id}`}
+  className="inline-flex min-w-[120px] items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-800"
+>
+  View detail
+</Link>
                     </td>
                   </tr>
                 ))}
