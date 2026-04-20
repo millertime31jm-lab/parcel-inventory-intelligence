@@ -1,9 +1,24 @@
 import { prisma } from "@/lib/db/prisma";
 import { DashboardHeader } from "@/components/layout/header";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { FilterBar } from "@/components/layout/filter-bar";
 
-export default async function CompanyOverviewPage() {
-  const signals = await prisma.reorderSignal.findMany({
+export default async function CompanyOverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    location?: string;
+    manufacturer?: string;
+    status?: string;
+  }>;
+}) {
+  const params = await searchParams;
+
+  const selectedLocation = params.location ?? "all";
+  const selectedManufacturer = params.manufacturer ?? "all";
+  const selectedStatus = params.status ?? "all";
+
+  const allSignals = await prisma.reorderSignal.findMany({
     include: {
       retailer: true,
       location: true,
@@ -18,16 +33,65 @@ export default async function CompanyOverviewPage() {
     },
   });
 
+  const locationOptions = [
+    { label: "All", value: "all" },
+    ...Array.from(
+      new Map(
+        allSignals
+          .filter((signal) => signal.location)
+          .map((signal) => [signal.location!.id, signal.location!.name])
+      ).entries()
+    ).map(([value, label]) => ({ value, label })),
+  ];
+
+  const manufacturerOptions = [
+    { label: "All", value: "all" },
+    ...Array.from(
+      new Map(
+        allSignals.map((signal) => [
+          signal.productFamily.manufacturer.id,
+          signal.productFamily.manufacturer.name,
+        ])
+      ).entries()
+    ).map(([value, label]) => ({ value, label })),
+  ];
+
+  const statusOptions = [
+    { label: "All", value: "all" },
+    { label: "Open", value: "open" },
+    { label: "In Review", value: "in_review" },
+    { label: "Approved", value: "approved" },
+  ];
+
+  const signals = allSignals.filter((signal) => {
+    const matchesLocation =
+      selectedLocation === "all" || signal.location?.id === selectedLocation;
+
+    const matchesManufacturer =
+      selectedManufacturer === "all" ||
+      signal.productFamily.manufacturer.id === selectedManufacturer;
+
+    const matchesStatus =
+      selectedStatus === "all" || signal.actionStatus === selectedStatus;
+
+    return matchesLocation && matchesManufacturer && matchesStatus;
+  });
+
   const atRiskFamilies = signals.filter(
     (signal) => signal.severity !== "Healthy"
   ).length;
 
   const openActions = signals.filter(
-    (signal) => signal.suggestedAction !== "Monitor"
+    (signal) => signal.actionStatus === "open"
   ).length;
 
-  const transferOpportunities = 6;
-  const freshnessCoverage = "96%";
+  const inReviewActions = signals.filter(
+    (signal) => signal.actionStatus === "in_review"
+  ).length;
+
+  const approvedActions = signals.filter(
+    (signal) => signal.actionStatus === "approved"
+  ).length;
 
   return (
     <DashboardShell>
@@ -37,6 +101,16 @@ export default async function CompanyOverviewPage() {
       />
 
       <div className="mx-auto w-full max-w-7xl px-6 py-8">
+        <FilterBar
+          basePath="/company"
+          locationOptions={locationOptions}
+          manufacturerOptions={manufacturerOptions}
+          statusOptions={statusOptions}
+          selectedLocation={selectedLocation}
+          selectedManufacturer={selectedManufacturer}
+          selectedStatus={selectedStatus}
+        />
+
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">At-Risk Families</p>
@@ -51,23 +125,23 @@ export default async function CompanyOverviewPage() {
             <p className="mt-2 text-3xl font-semibold text-slate-900">
               {openActions}
             </p>
-            <p className="mt-1 text-sm text-slate-600">Pending review</p>
+            <p className="mt-1 text-sm text-slate-600">Ready for review</p>
           </div>
 
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Transfer Opportunities</p>
+            <p className="text-sm text-slate-500">In Review</p>
             <p className="mt-2 text-3xl font-semibold text-slate-900">
-              {transferOpportunities}
+              {inReviewActions}
             </p>
-            <p className="mt-1 text-sm text-slate-600">Intra-retailer only</p>
+            <p className="mt-1 text-sm text-slate-600">Pending decision</p>
           </div>
 
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Freshness Coverage</p>
+            <p className="text-sm text-slate-500">Approved</p>
             <p className="mt-2 text-3xl font-semibold text-slate-900">
-              {freshnessCoverage}
+              {approvedActions}
             </p>
-            <p className="mt-1 text-sm text-slate-600">Last 24 hours</p>
+            <p className="mt-1 text-sm text-slate-600">Completed actions</p>
           </div>
         </div>
 
@@ -92,6 +166,7 @@ export default async function CompanyOverviewPage() {
                   <th className="px-5 py-3 font-semibold">DOS</th>
                   <th className="px-5 py-3 font-semibold">Trend</th>
                   <th className="px-5 py-3 font-semibold">Location</th>
+                  <th className="px-5 py-3 font-semibold">Action Status</th>
                   <th className="px-5 py-3 font-semibold">Suggested Action</th>
                 </tr>
               </thead>
@@ -118,12 +193,38 @@ export default async function CompanyOverviewPage() {
                       {signal.location?.name ?? "Company-wide"}
                     </td>
                     <td className="px-5 py-4">
+                      {signal.actionStatus === "approved" ? (
+                        <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                          Approved
+                        </span>
+                      ) : signal.actionStatus === "in_review" ? (
+                        <span className="inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                          In Review
+                        </span>
+                      ) : (
+                        <span className="inline-flex rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
+                          Open
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
                       <button className="inline-flex min-w-[120px] items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-800">
                         {signal.suggestedAction}
                       </button>
                     </td>
                   </tr>
                 ))}
+
+                {signals.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={9}
+                      className="px-5 py-10 text-center text-sm text-slate-500"
+                    >
+                      No records match the selected filters.
+                    </td>
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
