@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { DashboardHeader } from "@/components/layout/header";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
+import { PermissionToggleForm } from "@/components/ui/permission-toggle-form";
 
 export default async function AdminPage() {
   const permissions = await prisma.sharingPermission.findMany({
@@ -81,6 +82,7 @@ export default async function AdminPage() {
                   <th className="px-5 py-3 font-semibold">Start Date</th>
                   <th className="px-5 py-3 font-semibold">End Date</th>
                   <th className="px-5 py-3 font-semibold">Governance Note</th>
+                  <th className="px-5 py-3 font-semibold">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -119,13 +121,19 @@ export default async function AdminPage() {
                     <td className="px-5 py-4 text-slate-700">
                       Retailer-controlled family-level sharing
                     </td>
+                    <td className="px-5 py-4">
+                      <PermissionToggleForm
+                        permissionId={permission.id}
+                        currentStatus={permission.status}
+                      />
+                    </td>
                   </tr>
                 ))}
 
                 {permissions.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={7}
+                      colSpan={8}
                       className="px-5 py-10 text-center text-sm text-slate-500"
                     >
                       No sharing permissions configured yet.
