@@ -3,8 +3,20 @@ import { prisma } from "@/lib/db/prisma";
 import { DashboardHeader } from "@/components/layout/header";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { FilterBar } from "@/components/layout/filter-bar";
-import { PrimaryButton } from "@/components/ui/primary-button";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { primaryBlueActionClasses } from "@/lib/button-styles";
+
+const ORDER_PROGRESS_META: Record<
+  string,
+  { label: string; variant: "open" | "review" | "approved" | "neutral" }
+> = {
+  recommended: { label: "Recommended", variant: "open" },
+  draft_created: { label: "Draft Created", variant: "neutral" },
+  awaiting_checkout: { label: "Awaiting Checkout", variant: "neutral" },
+  order_submitted: { label: "Order Submitted", variant: "review" },
+  pending_fulfillment: { label: "Pending Fulfillment", variant: "review" },
+  fulfilled: { label: "Fulfilled", variant: "approved" },
+};
 
 type SearchParams = Promise<{
   location?: string;
@@ -84,25 +96,36 @@ export default async function CompanyOverviewPage({
     .map((signal) => {
       const excessDos = Math.max(signal.daysOfSupply - signal.targetDos, 0);
       const carryBurden = (signal.onHandValue ?? 0) * excessDos;
+      const orderProgressMeta =
+        ORDER_PROGRESS_META[signal.orderProgress] ?? ORDER_PROGRESS_META.recommended;
+      const fulfilled = signal.orderProgress === "fulfilled";
+      const pendingInboundQty =
+        signal.orderProgress !== "recommended" &&
+        !fulfilled &&
+        (signal.recommendedOrderQty ?? 0) > 0
+          ? signal.recommendedOrderQty ?? 0
+          : 0;
+      const pendingInboundValue = pendingInboundQty * (signal.acquisitionCost ?? 0);
 
       return {
         ...signal,
         excessDos,
         carryBurden,
+        pendingInboundQty,
+        pendingInboundValue,
+        fulfilled,
+        orderProgressLabel: orderProgressMeta.label,
+        orderProgressVariant: orderProgressMeta.variant,
       };
     });
 
   const reorderSortedSignals = [...filteredSignals].sort((a, b) => {
-    if (a.daysOfSupply !== b.daysOfSupply) {
-      return a.daysOfSupply - b.daysOfSupply;
-    }
+    if (a.daysOfSupply !== b.daysOfSupply) return a.daysOfSupply - b.daysOfSupply;
     return (b.onHandValue ?? 0) - (a.onHandValue ?? 0);
   });
 
   const carrySortedSignals = [...filteredSignals].sort((a, b) => {
-    if (a.carryBurden !== b.carryBurden) {
-      return b.carryBurden - a.carryBurden;
-    }
+    if (a.carryBurden !== b.carryBurden) return b.carryBurden - a.carryBurden;
     return a.daysOfSupply - b.daysOfSupply;
   });
 
@@ -136,43 +159,42 @@ export default async function CompanyOverviewPage({
     (signal) => signal.carryBurden > 100000
   ).length;
 
-  const openActions = filteredSignals.filter(
-    (signal) => signal.actionStatus === "open"
-  ).length;
+  const pendingInboundValue = filteredSignals.reduce(
+    (sum, signal) => sum + signal.pendingInboundValue,
+    0
+  );
 
-  const openTransfers = filteredSignals.filter(
-    (signal) => signal.transferStatus === "open"
+  const pendingInboundProducts = filteredSignals.filter(
+    (signal) => signal.pendingInboundQty > 0 && !signal.fulfilled
   ).length;
 
   const severityCounts = {
-    urgent: filteredSignals.filter((signal) => signal.severity === "Urgent")
-      .length,
+    urgent: filteredSignals.filter((signal) => signal.severity === "Urgent").length,
     actionSoon: filteredSignals.filter(
       (signal) => signal.severity === "Action soon"
     ).length,
-    watch: filteredSignals.filter((signal) => signal.severity === "Watch")
-      .length,
-    healthy: filteredSignals.filter((signal) => signal.severity === "Healthy")
-      .length,
+    watch: filteredSignals.filter((signal) => signal.severity === "Watch").length,
+    healthy: filteredSignals.filter((signal) => signal.severity === "Healthy").length,
   };
 
   const makeLeaderboardHref = (leaderboard: "reorder" | "carry") => {
-    const params = new URLSearchParams();
+    const nextParams = new URLSearchParams();
 
-    if (selectedLocation !== "all") params.set("location", selectedLocation);
-    if (selectedManufacturer !== "all")
-      params.set("manufacturer", selectedManufacturer);
-    if (selectedStatus !== "all") params.set("status", selectedStatus);
-    params.set("leaderboard", leaderboard);
+    if (selectedLocation !== "all") nextParams.set("location", selectedLocation);
+    if (selectedManufacturer !== "all") {
+      nextParams.set("manufacturer", selectedManufacturer);
+    }
+    if (selectedStatus !== "all") nextParams.set("status", selectedStatus);
+    nextParams.set("leaderboard", leaderboard);
 
-    return `/company?${params.toString()}`;
+    return `/company?${nextParams.toString()}`;
   };
 
   return (
     <DashboardShell>
       <DashboardHeader
         title="Company Overview"
-        subtitle="Company-wide inventory view with product-specific risk and carry burden."
+        subtitle="Company-wide inventory view with product-specific risk, carry burden, and order progress context."
       />
 
       <div className="mx-auto w-full max-w-7xl px-6 py-8">
@@ -240,19 +262,24 @@ export default async function CompanyOverviewPage({
           </div>
 
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Open Actions</p>
+            <p className="text-sm text-slate-500">Pending Inbound Value</p>
             <p className="mt-2 text-3xl font-semibold text-slate-900">
-              {openActions}
+              $
+              {pendingInboundValue.toLocaleString(undefined, {
+                maximumFractionDigits: 0,
+              })}
             </p>
-            <p className="mt-1 text-sm text-slate-600">Ready for review</p>
+            <p className="mt-1 text-sm text-slate-600">
+              Drafted or ordered, not yet available
+            </p>
           </div>
 
           <div className="rounded-2xl border border-slate-300 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Open Transfers</p>
+            <p className="text-sm text-slate-500">Pending Inbound Products</p>
             <p className="mt-2 text-3xl font-semibold text-slate-900">
-              {openTransfers}
+              {pendingInboundProducts}
             </p>
-            <p className="mt-1 text-sm text-slate-600">Awaiting transfer review</p>
+            <p className="mt-1 text-sm text-slate-600">Awaiting fulfillment</p>
           </div>
         </div>
 
@@ -301,7 +328,9 @@ export default async function CompanyOverviewPage({
                   href={makeLeaderboardHref("reorder")}
                   className={
                     selectedLeaderboard === "reorder"
-                      ? "rounded-full bg-blue-700 px-3 py-2 text-xs font-semibold text-white"
+                      ? primaryBlueActionClasses(
+                          "rounded-full px-3 py-2 text-xs font-semibold"
+                        )
                       : "rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
                   }
                 >
@@ -311,7 +340,9 @@ export default async function CompanyOverviewPage({
                   href={makeLeaderboardHref("carry")}
                   className={
                     selectedLeaderboard === "carry"
-                      ? "rounded-full bg-blue-700 px-3 py-2 text-xs font-semibold text-white"
+                      ? primaryBlueActionClasses(
+                          "rounded-full px-3 py-2 text-xs font-semibold"
+                        )
                       : "rounded-full bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
                   }
                 >
@@ -328,8 +359,8 @@ export default async function CompanyOverviewPage({
                   <th className="w-[28%] px-4 py-3 font-semibold">Product</th>
                   <th className="w-[10%] px-4 py-3 font-semibold">Location</th>
                   <th className="w-[18%] px-4 py-3 font-semibold">Inventory</th>
-                  <th className="w-[16%] px-4 py-3 font-semibold">Status</th>
-                  <th className="w-[12%] px-4 py-3 font-semibold">Action</th>
+                  <th className="w-[18%] px-4 py-3 font-semibold">Status</th>
+                  <th className="w-[18%] px-4 py-3 font-semibold">Next Step</th>
                 </tr>
               </thead>
               <tbody>
@@ -348,6 +379,9 @@ export default async function CompanyOverviewPage({
                           {signal.productDesc}
                         </div>
                       ) : null}
+                      <div className="mt-1 text-xs text-slate-500">
+                        SKU: {signal.itemNumber ?? "N/A"}
+                      </div>
                     </td>
 
                     <td className="px-4 py-4 text-slate-700">
@@ -356,7 +390,7 @@ export default async function CompanyOverviewPage({
 
                     <td className="px-4 py-4 text-slate-700">
                       <div>
-                        <span className="font-medium text-slate-900">Value:</span>{" "}
+                        <span className="font-medium text-slate-900">Available:</span>{" "}
                         $
                         {(signal.onHandValue ?? 0).toLocaleString(undefined, {
                           maximumFractionDigits: 0,
@@ -372,50 +406,76 @@ export default async function CompanyOverviewPage({
                         {signal.excessDos.toFixed(1)}
                       </div>
                       <div>
-                        <span className="font-medium text-slate-900">Carry:</span>{" "}
-                        $
-                        {signal.carryBurden.toLocaleString(undefined, {
-                          maximumFractionDigits: 0,
-                        })}
+                        <span className="font-medium text-slate-900">Pending inbound:</span>{" "}
+                        {signal.pendingInboundQty > 0
+                          ? `${signal.pendingInboundQty.toLocaleString()} ${
+                              signal.recommendedOrderUnit ?? ""
+                            }`
+                          : "None"}
                       </div>
                     </td>
 
                     <td className="px-4 py-4">
                       <div className="flex flex-col gap-2">
-                        {signal.actionStatus === "approved" ? (
-                          <StatusBadge variant="approved">
-                            Action Approved
-                          </StatusBadge>
-                        ) : signal.actionStatus === "in_review" ? (
-                          <StatusBadge variant="review">
-                            Action In Review
-                          </StatusBadge>
+                        <StatusBadge variant={signal.orderProgressVariant}>
+                          {signal.orderProgressLabel}
+                        </StatusBadge>
+
+                        {signal.pendingInboundQty > 0 && !signal.fulfilled ? (
+                          <StatusBadge variant="review">Pending Inbound</StatusBadge>
+                        ) : signal.fulfilled ? (
+                          <StatusBadge variant="approved">Available</StatusBadge>
                         ) : (
-                          <StatusBadge variant="open">Action Open</StatusBadge>
+                          <StatusBadge variant="neutral">No Inbound</StatusBadge>
                         )}
 
-                        {signal.transferStatus === "approved" ? (
-                          <StatusBadge variant="approved">
-                            Transfer Approved
-                          </StatusBadge>
-                        ) : signal.transferStatus === "in_review" ? (
-                          <StatusBadge variant="review">
-                            Transfer In Review
-                          </StatusBadge>
-                        ) : signal.transferStatus === "rejected" ? (
-                          <StatusBadge variant="disabled">
-                            Transfer Rejected
-                          </StatusBadge>
+                        {signal.severity === "Urgent" ? (
+                          <StatusBadge variant="warning">Urgent Risk</StatusBadge>
+                        ) : signal.severity === "Action soon" ? (
+                          <StatusBadge variant="review">Action Soon</StatusBadge>
+                        ) : signal.severity === "Watch" ? (
+                          <StatusBadge variant="neutral">Watch</StatusBadge>
                         ) : (
-                          <StatusBadge variant="open">Transfer Open</StatusBadge>
+                          <StatusBadge variant="approved">Healthy</StatusBadge>
                         )}
                       </div>
                     </td>
 
                     <td className="px-4 py-4">
-                      <PrimaryButton type="button" className="min-w-[110px]">
-                        {signal.suggestedAction}
-                      </PrimaryButton>
+                      <div className="space-y-3">
+                        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            Recommended
+                          </div>
+                          <div className="mt-1 text-sm font-semibold text-slate-900">
+                            {signal.recommendedOrderQty && signal.recommendedOrderQty > 0
+                              ? `${signal.recommendedOrderQty.toLocaleString()} ${
+                                  signal.recommendedOrderUnit ?? ""
+                                }`
+                              : "No buy suggested"}
+                          </div>
+                          <div className="mt-1 text-xs text-slate-600">
+                            Deliver to: {signal.location?.name ?? "Company-wide"}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                          <Link
+                            href={`/parcel-handoff/${signal.id}`}
+                            className={primaryBlueActionClasses(
+                              "inline-flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold"
+                            )}
+                          >
+                            Create Draft Order
+                          </Link>
+                          <Link
+                            href={`/parcel-handoff/${signal.id}`}
+                            className="inline-flex w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            View Order Setup
+                          </Link>
+                        </div>
+                      </div>
                     </td>
                   </tr>
                 ))}

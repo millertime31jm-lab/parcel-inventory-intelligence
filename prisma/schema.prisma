@@ -20,16 +20,16 @@ model Retailer {
 }
 
 model Location {
-  id          String          @id @default(cuid())
-  retailerId  String
-  name        String
-  region      String?
-  address     String?
-  active      Boolean         @default(true)
-  retailer    Retailer        @relation(fields: [retailerId], references: [id], onDelete: Cascade)
-  signals     ReorderSignal[]
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id         String          @id @default(cuid())
+  retailerId String
+  name       String
+  region     String?
+  address    String?
+  active     Boolean         @default(true)
+  retailer   Retailer        @relation(fields: [retailerId], references: [id], onDelete: Cascade)
+  signals    ReorderSignal[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
 }
 
 model Manufacturer {
@@ -87,6 +87,7 @@ model ReorderSignal {
 
   actionStatus         String         @default("open")
   transferStatus       String         @default("open")
+  orderProgress        String         @default("recommended")
 
   retailer             Retailer       @relation(fields: [retailerId], references: [id], onDelete: Cascade)
   location             Location?      @relation(fields: [locationId], references: [id], onDelete: SetNull)
